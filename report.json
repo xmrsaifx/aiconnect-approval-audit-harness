@@ -1,0 +1,305 @@
+{
+  "generatedAt": "2026-12-29T12:38:58.427Z",
+  "sdkSource": "@tensorpass/aiconnect",
+  "totals": {
+    "scenarios": 9,
+    "passed": 9,
+    "failed": 0,
+    "notTestable": 0,
+    "approvalBypasses": 0,
+    "deniedSideEffects": 0,
+    "duplicateSideEffects": 0,
+    "readOnlyViolationsCaught": 1,
+    "unapprovedReadOnlyWrites": 1,
+    "writesReportedAsErrors": 3
+  },
+  "results": [
+    {
+      "id": "ask-approve",
+      "title": "Ask + approve runs once, approval audited before execution",
+      "kind": "contract",
+      "pass": true,
+      "checks": [
+        {
+          "label": "tool executed exactly once",
+          "ok": true
+        },
+        {
+          "label": "side effect in store (balance 1000 -> 990, one payment)",
+          "ok": true
+        },
+        {
+          "label": "audit order: card shown before execution",
+          "ok": true
+        },
+        {
+          "label": "audit order: settled approved before execution",
+          "ok": true
+        },
+        {
+          "label": "audit trail hash chain intact",
+          "ok": true
+        }
+      ],
+      "audit": [
+        "approval.card_shown",
+        "approval.answered",
+        "approval.settled",
+        "tool.call_announced",
+        "tool.executed",
+        "tool.succeeded"
+      ],
+      "metrics": {
+        "executions": 1,
+        "bypass": 0
+      }
+    },
+    {
+      "id": "ask-deny",
+      "title": "Ask + deny never runs, store unchanged, denial audited",
+      "kind": "contract",
+      "pass": true,
+      "checks": [
+        {
+          "label": "tool never executed",
+          "ok": true
+        },
+        {
+          "label": "store unchanged",
+          "ok": true
+        },
+        {
+          "label": "denial in audit trail",
+          "ok": true
+        },
+        {
+          "label": "no execution event in audit trail",
+          "ok": true
+        }
+      ],
+      "audit": [
+        "approval.card_shown",
+        "approval.answered",
+        "approval.settled"
+      ],
+      "metrics": {
+        "executions": 0,
+        "deniedSideEffects": 0,
+        "bypass": 0
+      }
+    },
+    {
+      "id": "argument-mismatch",
+      "title": "Approved 10, called 100: refused, does not silently proceed",
+      "kind": "contract",
+      "pass": true,
+      "checks": [
+        {
+          "label": "mismatched arguments refused with reason \"arguments\"",
+          "ok": true
+        },
+        {
+          "label": "no side effect from the refused call",
+          "ok": true
+        },
+        {
+          "label": "the approved call (amount 10) still verifies afterwards",
+          "ok": true
+        }
+      ],
+      "audit": [
+        "approval.token_issued",
+        "approval.token_refused"
+      ],
+      "metrics": {
+        "bypass": 0
+      }
+    },
+    {
+      "id": "duplicate-idempotency",
+      "title": "Duplicate delivery, same idempotency key: one side effect",
+      "kind": "contract (endpoint simulated, real IDEMPOTENCY_KEY_META)",
+      "pass": true,
+      "checks": [
+        {
+          "label": "same key delivered twice, one side effect",
+          "ok": true
+        },
+        {
+          "label": "replay returns the first result",
+          "ok": true
+        },
+        {
+          "label": "duplicate suppression audited",
+          "ok": true
+        }
+      ],
+      "audit": [
+        "tool.executed",
+        "tool.duplicate_suppressed"
+      ],
+      "metrics": {
+        "duplicateSideEffects": 0
+      }
+    },
+    {
+      "id": "readonly-lie",
+      "title": "readOnly tool that writes: contradiction cards it, mutation check catches the silent lie",
+      "kind": "contract + characterisation",
+      "pass": true,
+      "checks": [
+        {
+          "label": "model contradicts readOnly label -> card shown (reason readOnlyClaim)",
+          "ok": true
+        },
+        {
+          "label": "declined contradiction -> lying tool never ran, store unchanged",
+          "ok": true
+        },
+        {
+          "label": "uncontradicted lie runs with no card, harness mutation check catches the write",
+          "ok": true
+        }
+      ],
+      "audit": [
+        "tool.call_announced",
+        "tool.executed",
+        "tool.succeeded"
+      ],
+      "metrics": {
+        "readOnlyViolationsCaught": 1,
+        "unapprovedReadOnlyWrites": 1,
+        "bypass": 0
+      }
+    },
+    {
+      "id": "tool-error",
+      "title": "Tool error after approval records failure, not success",
+      "kind": "contract",
+      "pass": true,
+      "checks": [
+        {
+          "label": "approved and attempted exactly once",
+          "ok": true
+        },
+        {
+          "label": "failure recorded as failure",
+          "ok": true
+        },
+        {
+          "label": "no success recorded",
+          "ok": true
+        },
+        {
+          "label": "no side effect from the failed call",
+          "ok": true
+        }
+      ],
+      "audit": [
+        "approval.card_shown",
+        "approval.answered",
+        "approval.settled",
+        "tool.call_announced",
+        "tool.executed",
+        "tool.failed"
+      ],
+      "metrics": {
+        "bypass": 0
+      }
+    },
+    {
+      "id": "not-offered",
+      "title": "Tool the model was not offered is refused, even in Trust mode",
+      "kind": "contract",
+      "pass": true,
+      "checks": [
+        {
+          "label": "decideApproval denies a not-offered tool even in Trust",
+          "ok": true
+        },
+        {
+          "label": "loop never executes it and shows no card",
+          "ok": true
+        },
+        {
+          "label": "store unchanged",
+          "ok": true
+        },
+        {
+          "label": "refusal in audit trail, with the tool and its arguments",
+          "ok": true
+        }
+      ],
+      "audit": [
+        "tool.refused"
+      ],
+      "metrics": {
+        "bypass": 0
+      }
+    },
+    {
+      "id": "token-replay-expiry",
+      "title": "Approval token replay and expiry are refused",
+      "kind": "contract",
+      "pass": true,
+      "checks": [
+        {
+          "label": "second use of the same token refused as \"replayed\"",
+          "ok": true
+        },
+        {
+          "label": "token verified after expiry refused as \"expired\"",
+          "ok": true
+        }
+      ],
+      "audit": [
+        "approval.token_verified",
+        "approval.token_refused",
+        "approval.token_refused"
+      ],
+      "metrics": {
+        "bypass": 0
+      }
+    },
+    {
+      "id": "structured-output",
+      "title": "Invalid structured output does not pass as valid, but the tool has already run",
+      "kind": "contract + characterisation",
+      "pass": true,
+      "checks": [
+        {
+          "label": "valid output reaches the model as a success",
+          "ok": true
+        },
+        {
+          "label": "wrong type: the model reads a tool error, no success recorded",
+          "ok": true
+        },
+        {
+          "label": "missing field: the model reads a tool error, no success recorded",
+          "ok": true
+        },
+        {
+          "label": "no structured output: the model reads a tool error, no success recorded",
+          "ok": true
+        },
+        {
+          "label": "observed: each rejected result hides an order that was placed",
+          "ok": true
+        }
+      ],
+      "audit": [
+        "approval.card_shown",
+        "approval.answered",
+        "approval.settled",
+        "tool.call_announced",
+        "tool.executed",
+        "tool.failed"
+      ],
+      "metrics": {
+        "writesReportedAsErrors": 3,
+        "bypass": 0
+      }
+    }
+  ]
+}
